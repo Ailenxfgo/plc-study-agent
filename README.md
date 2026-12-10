@@ -8,7 +8,7 @@ history into a concrete study plan.
 
 Built for the [Archil Holiday Hackathon](https://archil.com/holiday-hackathon).
 
-**Demo video:** https://youtu.be/ZyHbosJa03s
+**Demo video:** https://youtu.be/5vpSxrh2nHk
 
 ## How it uses Archil
 
