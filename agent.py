@@ -188,13 +188,15 @@ def history_hint(progress, selected):
         return (f"Last time you missed: "
                 + ", ".join(r["id"] for r in last_missed)
                 + ". Missed questions come first today.")
-    per_question, per_topic = analyze_history(progress)
-    missed = [qid for qid, s in per_question.items() if s["wrong"] > 0]
-    if missed:
-        top = max(missed, key=lambda qid: per_question[qid]["wrong"])
-        return (f"You have missed {top} ({per_question[top]['topic']}) "
-                f"{per_question[top]['wrong']} time(s) before -- "
+    per_question, _ = analyze_history(progress)
+    top = selected[0]["id"]
+    stats = per_question.get(top)
+    if stats and stats["wrong"]:
+        return (f"You have missed {top} ({stats['topic']}) "
+                f"{stats['wrong']} time(s) before -- "
                 f"it comes first today.")
+    if any(s["wrong"] for s in per_question.values()):
+        return None
     return "No misses in your history so far -- keeping it mixed."
 
 

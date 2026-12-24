@@ -81,6 +81,17 @@ Archil disk exec, where the disk is mounted at `/mnt/archil`) without
 the SDK: set `ARCHIL_DISK_DIR` to the mount path, or run it where
 `/mnt/archil` exists and no `ARCHIL_API_KEY` is set.
 
+## Run the tests
+
+From the repository root, run the offline suite with Python 3:
+
+```bash
+python3 -m unittest discover
+```
+
+The tests use the standard library and run the grader in a temporary
+directory. They require no Archil SDK, API keys, or network access.
+
 ## Layout
 
 - `agent.py` — the agent: disk management, adaptive quiz selection,
