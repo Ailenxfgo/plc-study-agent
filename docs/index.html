@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLC Study Agent — Prototype v0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#0b1026,#14213d 55%,#0f766e);color:#f8fafc;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 48px}
+.badge{display:inline-block;background:#facc15;color:#111827;font-weight:800;padding:5px 12px;border-radius:999px;font-size:13px}
+h1{font-size:42px;margin:14px 0 6px;line-height:1.05}.sub{color:#cbd5e1;font-size:17px;max-width:720px;line-height:1.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}@media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:32px}}
+.card{background:rgba(255,255,255,.96);color:#0f172a;border-radius:20px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.card h2{margin:0 0 12px;font-size:19px}
+textarea{width:100%;min-height:92px;border:2px solid #e2e8f0;border-radius:14px;padding:12px;font:inherit;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:0;border-radius:999px;padding:8px 12px;background:#e0f2fe;color:#075985;font-weight:700;cursor:pointer}
+.chip:hover{background:#bae6fd}
+button.go{width:100%;border:0;border-radius:14px;padding:14px;background:#f97316;color:white;font-size:17px;font-weight:900;cursor:pointer}
+button.go:hover{background:#ea580c}
+.empty{color:#64748b;line-height:1.6}
+.tag{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800;font-size:13px}
+.red{background:#fee2e2;color:#991b1b}.amber{background:#fef3c7;color:#92400e}.green{background:#dcfce7;color:#166534}
+ol,ul{line-height:1.65;padding-left:22px}.quiz{background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px;margin-top:14px}
+.qopt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;background:white;cursor:pointer;font:inherit}
+.qopt.right{background:#dcfce7;border-color:#22c55e}.qopt.wrong{background:#fee2e2;border-color:#ef4444}
+.note{color:#cbd5e1;font-size:13px;margin-top:18px;line-height:1.6}
+.progress{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0 4px}.bar{height:100%;background:linear-gradient(90deg,#22c55e,#facc15);width:0;transition:width .5s}
+</style></head><body><div class="wrap">
+<span class="badge">⚡ PLC Study Agent · Prototype v0</span>
+<h1>From a vague fault<br>to a safe study plan.</h1>
+<p class="sub">Built for electrical &amp; industrial-automation students learning Siemens S7-1200 without a real rig at hand. Describe the fault in plain words — the agent grades safety first, ranks likely causes, asks what is missing, then turns the mistake into practice.</p>
+<div class="grid">
+<section class="card"><h2>1 · Describe the fault</h2>
+<textarea id="input" placeholder="e.g. Motor starts, then the overload relay trips after a few seconds…">Motor starts, then the overload relay trips after a few seconds</textarea>
+<div class="chips">
+<button class="chip" onclick="preset(this)">Motor overload trips</button>
+<button class="chip" onclick="preset(this)">Sensor input never turns ON</button>
+<button class="chip" onclick="preset(this)">Output Q0.0 stays OFF</button>
+<button class="chip" onclick="preset(this)">电机启动后过载跳闸</button>
+</div>
+<button class="go" onclick="run()">Ask the agent →</button>
+<p class="empty" style="font-size:13px">Demo logic runs locally in this page. No data leaves your device.</p>
+</section>
+<section class="card"><h2>2 · Agent work order</h2><div id="out"><p class="empty">Pick a scenario or write your own fault, then ask the agent.<br><br>It will not guess blindly: safety grade → ranked causes → missing information → check steps → one practice question.</p></div></section>
+</div>
+<p class="note">Why this exists: the builder is an industrial-internet student whose S7-1200 question bank already sells on Xianyu with automated delivery. Students pay for PLC study help; what they still lack is guided troubleshooting when there is no machine in front of them. · Dubai Create AI Agents Championship entry — prototype for mentor review, not a substitute for qualified electrical work. Always isolate and verify dead before touching a real panel.</p>
+</div>
+<script>
+const CASES=[
+{keys:["overload","trip","过载","跳闸","motor","电机"],title:"Motor overload trip",level:["amber","🟠 AMBER — stop & check before restarting"],
+causes:["Overload relay set below motor rated current","Mechanical jam / load too heavy at start-up","Single-phasing or voltage drop under load","Star-delta changeover too late"],
+ask:["Motor rated current vs relay setting?","Does it trip instantly or after seconds?","Any alarm code on the drive / PLC diagnostics?"],
+steps:["Do not keep resetting — repeated trips overheat the motor","Compare relay setting with the motor nameplate FLA","Check the load turns freely by hand (isolated first)","Measure all three phase voltages under load"],
+quiz:{q:"The relay trips 5 s after every start, load turns freely. First check?",opts:["Raise the relay setting to maximum","Compare relay setting with motor rated current","Bypass the relay and retry"],a:1,why:"Setting vs nameplate first. Bypassing protection is never a test."}},
+{keys:["sensor","input","never","传感器","输入"],title:"Sensor input never turns ON",level:["green","🟢 GREEN — low-voltage signal check"],
+causes:["PNP vs NPN mismatch with the PLC input type","Sensor supply (24 V) missing or reversed","Target too far / wrong sensing material","Broken wire or loose terminal"],
+ask:["PNP or NPN sensor? What does the input module expect?","Is the sensor LED on when the target is present?","24 V measured at the sensor terminals?"],
+steps:["Watch the sensor LED while moving the target","Measure 24 V at the sensor, not just at the PSU","Check input wiring against the S7-1200 manual diagram","Force a test: bridge 24 V to the input (bench only) to split sensor vs PLC"],
+quiz:{q:"Sensor LED lights, but PLC input stays OFF. Most likely?",opts:["Program is too long","PNP/NPN type mismatch or wiring to wrong common","CPU needs a firmware update"],a:1,why:"LED proves sensing; the signal type/common decides if the input sees it."}},
+{keys:["output","q0","stays off","输出","不亮"],title:"Output Q0.0 stays OFF",level:["amber","🟠 AMBER — check logic before wiring"],
+causes:["Interlock / safety condition in the ladder is false","Output written twice — last rung wins","CPU in STOP or output forced off","Load supply (24 V to output group) missing"],
+ask:["Is the CPU in RUN? Any diagnostics buffer entries?","Online view: is the coil rung actually true?","24 V present on the output group's supply terminal?"],
+steps:["Go online and watch the rung, not just the output LED","Search the program for duplicate Q0.0 coils","Check the diagnostics buffer before touching wires","Measure load supply at the terminal group"],
+quiz:{q:"Rung shows TRUE online, output LED still OFF. Next?",opts:["Rewrite the whole program","Check output group supply voltage","Increase scan cycle time"],a:1,why:"Logic is proven; power to the output group is the next split."}}];
+const FALLBACK={title:"Unclear fault — agent asks first",level:["amber","🟠 AMBER — not enough information yet"],
+causes:["Cannot rank causes honestly from this description yet"],
+ask:["Which device? (motor / sensor / output / drive)","What exactly happens, and after how long?","Any alarm code, LED state, or recent change?"],
+steps:["Add the missing facts above and run again","Note what changed last — most faults follow a change"],
+quiz:{q:"Best first move with a vague fault report?",opts:["Replace the PLC","Collect device, symptom timing, and alarm state","Reset everything and hope"],a:1,why:"Three facts turn guessing into troubleshooting."}};
+function preset(el){document.getElementById('input').value=el.textContent==='电机启动后过载跳闸'?'电机启动后过载跳闸':el.textContent;run()}
+function run(){
+ const t=document.getElementById('input').value.toLowerCase();
+ const c=CASES.find(x=>x.keys.some(k=>t.includes(k)))||FALLBACK;
+ const li=a=>a.map(x=>`<li>${x}</li>`).join('');
+ document.getElementById('out').innerHTML=`
+ <p><span class="tag ${c.level[0]}">${c.level[1]}</span></p>
+ <h3 style="margin:6px 0">${c.title}</h3>
+ <b>Likely causes, ranked</b><ol>${li(c.causes)}</ol>
+ <b>Agent asks you</b><ul>${li(c.ask)}</ul>
+ <b>Check in this order</b><ol>${li(c.steps)}</ol>
+ <div class="quiz"><b>Practice (from the question bank)</b><p>${c.quiz.q}</p>
+ ${c.quiz.opts.map((o,i)=>`<button class="qopt" onclick="answer(this,${i},${c.quiz.a},'${c.quiz.why.replace(/'/g,"\\'")}')">${"ABC"[i]}. ${o}</button>`).join('')}
+ <div class="progress"><div class="bar" id="bar"></div></div><small id="score">Mastery: not attempted yet</small></div>`;
+}
+function answer(el,i,a,why){
+ document.querySelectorAll('.qopt').forEach((b,j)=>{b.disabled=true;if(j===a)b.classList.add('right')});
+ if(i!==a)el.classList.add('wrong');
+ document.getElementById('bar').style.width=i===a?'100%':'35%';
+ document.getElementById('score').textContent=(i===a?'✅ Correct. ':'❌ Not quite. ')+why+' Wrong answers are logged into tomorrow\'s review plan.';
+}
+run();
+</script></body></html>
